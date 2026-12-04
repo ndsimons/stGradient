@@ -423,7 +423,7 @@ plot_pcf_outside_heatmap <- function(pcf_summary, midpoint = 1) {
 #' @param r_range Distance range `c(lower, upper)` in microns. `upper` sets the
 #'   largest distance computed (default: the `spatstat` default maximum). For
 #'   global envelopes the test covers `[lower, upper]`; `lower` defaults to `bw`
-#'   (or 5% of `upper` when `bw` is `NULL`) because g(r) is unstable near 0.
+#'   (or 5\% of `upper` when `bw` is `NULL`) because g(r) is unstable near 0.
 #' @return Named list of envelope objects. Each has attributes `null_model`,
 #'   `envelope_type`, `alpha` (significance level), and `r_range`; global
 #'   envelopes also have `p_value` (MAD test).

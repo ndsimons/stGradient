@@ -83,7 +83,7 @@
 #'   `band_inner`, `band_outer`, `band_label`, `type1`, `type2`, `distance`,
 #'   `g_value`, `n_type1`, `n_type2` (cells used: in the band, or for the
 #'   anchored neighbor type, in the whole outside region), and when a null model
-#'   is used `null_mean`, `null_lo`, `null_hi` (2.5% and 97.5% simulation
+#'   is used `null_mean`, `null_lo`, `null_hi` (2.5\% and 97.5\% simulation
 #'   quantiles), `p_value`, `p_adj`. Attributes: `approach`, `null_model`,
 #'   `nsim`, `bw`, `band_breaks`, `ordered_pairs`, and `bands` (an sf object of
 #'   band polygons for plotting).
@@ -408,7 +408,7 @@ plot_pcf_band_heatmap <- function(band_summary, distance = NULL,
 #' Plot PCF Across Distance Bands
 #'
 #' Plots g(r) against distance from the tumor (band midpoint) for each cell-type
-#' pair, with the null 95% simulation interval when available.
+#' pair, with the null 95\% simulation interval when available.
 #'
 #' @param band_summary Output of [calculate_pcf_by_band()].
 #' @param pairs Optional character vector of pairs to show, written

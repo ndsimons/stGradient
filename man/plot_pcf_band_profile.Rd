@@ -27,5 +27,5 @@ ggplot object, faceted by pair.
 }
 \description{
 Plots g(r) against distance from the tumor (band midpoint) for each cell-type
-pair, with the null 95% simulation interval when available.
+pair, with the null 95\% simulation interval when available.
 }

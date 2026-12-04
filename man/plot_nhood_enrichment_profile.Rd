@@ -27,6 +27,6 @@ ggplot object, faceted by pair.
 \description{
 Plots enrichment against distance from the tumor (band midpoint) for each
 anchor -> neighbor pair. For `"log2_enrichment"` and `"mean_neighbors"` the
-null 95% simulation interval is shaded; for `"z_score"` dashed lines mark
+null 95\% simulation interval is shaded; for `"z_score"` dashed lines mark
 +/- 1.96.
 }

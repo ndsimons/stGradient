@@ -65,7 +65,7 @@
 #'   `band_inner`, `band_outer`, `band_label`, `type1` (anchor), `type2`
 #'   (neighbor), `n_type1` (anchor cells in the band), `n_type2` (neighbor-type
 #'   cells in scope), `observed` (A->B links), `mean_neighbors` (`observed /
-#'   n_type1`), `null_mean`, `null_sd`, `null_lo`, `null_hi` (2.5% and 97.5%
+#'   n_type1`), `null_mean`, `null_sd`, `null_lo`, `null_hi` (2.5\% and 97.5\%
 #'   simulation quantiles of the link count), `z_score`, `log2_enrichment`
 #'   (`log2((observed + 1) / (null_mean + 1))`), `p_value`, `p_adj`.
 #'   Attributes: `neighbor_method`, `radius`, `k`, `neighbor_scope`,
@@ -337,7 +337,7 @@ plot_nhood_enrichment_heatmap <- function(ne,
 #'
 #' Plots enrichment against distance from the tumor (band midpoint) for each
 #' anchor -> neighbor pair. For `"log2_enrichment"` and `"mean_neighbors"` the
-#' null 95% simulation interval is shaded; for `"z_score"` dashed lines mark
+#' null 95\% simulation interval is shaded; for `"z_score"` dashed lines mark
 #' +/- 1.96.
 #'
 #' @param ne Output of [calculate_nhood_enrichment_by_band()].
