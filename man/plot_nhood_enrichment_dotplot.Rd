@@ -8,6 +8,7 @@ plot_nhood_enrichment_dotplot(
   ne,
   value = c("log2_enrichment", "z_score"),
   alpha = 0.05,
+  min_effect = 0,
   only_significant = TRUE,
   pairs = NULL,
   include_self_pairs = TRUE,
@@ -20,6 +21,10 @@ plot_nhood_enrichment_dotplot(
 \item{value}{`"log2_enrichment"` or `"z_score"`.}
 
 \item{alpha}{Significance level for outlined dots and for `only_significant`.}
+
+\item{min_effect}{Minimum absolute `log2_enrichment` for a dot to count as
+significant (in addition to `p_adj < alpha`); also used by
+`only_significant`.}
 
 \item{only_significant}{Logical; show only pairs significant in at least one
 band (all pairs are shown if none is).}

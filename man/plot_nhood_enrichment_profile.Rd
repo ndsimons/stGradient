@@ -8,7 +8,8 @@ plot_nhood_enrichment_profile(
   ne,
   pairs = NULL,
   value = c("log2_enrichment", "z_score", "mean_neighbors"),
-  alpha = 0.05
+  alpha = 0.05,
+  min_effect = 0
 )
 }
 \arguments{
@@ -20,6 +21,9 @@ plot_nhood_enrichment_profile(
 \item{value}{`"log2_enrichment"`, `"z_score"`, or `"mean_neighbors"`.}
 
 \item{alpha}{Significance level for filled points (uses `p_adj`).}
+
+\item{min_effect}{Minimum absolute `log2_enrichment` for a point to count as
+significant (in addition to `p_adj < alpha`).}
 }
 \value{
 ggplot object, faceted by pair.

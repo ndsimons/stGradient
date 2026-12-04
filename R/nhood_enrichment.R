@@ -22,8 +22,21 @@
 #'   (cells beyond the last band form their own group). Each band keeps its cell
 #'   type composition, so two types that are both enriched near the tumor are
 #'   not reported as neighbors just because of that shared gradient.
+#' * `"local_shuffle"`: labels are permuted only among cells in the same band
+#'   and the same square tile of side `tile_size`. Each local neighborhood keeps
+#'   its cell-type mix, so tissue compartments (ducts, stroma, immune
+#'   aggregates) are not reported as enrichment. Tests whether A cells touch B
+#'   cells more than expected from the cell mix around them; usually the most
+#'   informative null for real tissue. `tile_size` should be clearly larger than
+#'   `radius` (e.g. 3-5 times); smaller tiles give a stricter test.
 #' * `"global_shuffle"`: labels are permuted across all outside cells. Also flags
 #'   composition gradients with distance from the tumor.
+#'
+#' With `"band_shuffle"` and `"global_shuffle"`, large sections often show almost
+#' every pair as significant: tissue is never randomly mixed within a band, and
+#' with many cells even small deviations are significant. Use `"local_shuffle"`
+#' and judge effect sizes (`log2_enrichment`, or `min_effect` in the plotting
+#' functions) rather than p-values alone.
 #'
 #' The z-score is `(observed - null_mean) / null_sd`. The p-value is a two-sided
 #' Monte Carlo test, `(1 + k) / (nsim + 1)`, where `k` is the number of
@@ -52,7 +65,17 @@
 #' @param k Number of nearest neighbors for `"knn"`.
 #' @param neighbor_scope `"outside"` (neighbors anywhere outside the tumor) or
 #'   `"band"` (neighbors only in the anchor's band).
-#' @param null_model `"band_shuffle"` or `"global_shuffle"`. See Details.
+#' @param null_model `"band_shuffle"`, `"local_shuffle"`, or `"global_shuffle"`.
+#'   See Details.
+#' @param tile_size Tile side length in coordinate units for
+#'   `null_model = "local_shuffle"`.
+#' @param cell_types Optional character vector of cell types to analyze; other
+#'   types are removed.
+#' @param exclude_types Optional character vector of cell types to remove, e.g.
+#'   tumor or epithelial types found outside the ROI. Removed cells are dropped
+#'   entirely: they are neither anchors nor neighbors and are not shuffled. With
+#'   `neighbor_method = "radius"` counts among the remaining types are
+#'   unchanged; with `"knn"` neighbors are the k nearest remaining cells.
 #' @param nsim Number of label permutations.
 #' @param min_cells Minimum cells of a type: types with fewer outside cells are
 #'   dropped; pairs are `NA` in bands with fewer anchor cells than this (and,
@@ -79,10 +102,12 @@
 #' set.seed(1)
 #' ne <- calculate_nhood_enrichment_by_band(
 #'   seurat_obj, auto_polygons, celltype_col = "cellType",
-#'   band_breaks = c(0, 50, 100, 150, 200), radius = 30, nsim = 999
+#'   band_breaks = c(0, 50, 100, 150, 200), radius = 30,
+#'   null_model = "local_shuffle", tile_size = 150,
+#'   exclude_types = c("DCIS 1", "DCIS 2", "Invasive_Tumor"), nsim = 999
 #' )
-#' plot_nhood_enrichment_heatmap(ne)
-#' plot_nhood_enrichment_dotplot(ne)
+#' plot_nhood_enrichment_heatmap(ne, value = "log2_enrichment", min_effect = 0.5)
+#' plot_nhood_enrichment_dotplot(ne, min_effect = 0.5)
 #' plot_nhood_enrichment_profile(ne, pairs = "CD8+ T Cells -> Macrophages")
 #' plot_nhood_enrichment_map(ne, "CD8+ T Cells", "Macrophages")
 #' }
@@ -96,8 +121,12 @@ calculate_nhood_enrichment_by_band <- function(seurat_obj,
                                                radius = 30,
                                                k = 10,
                                                neighbor_scope = c("outside", "band"),
-                                               null_model = c("band_shuffle", "global_shuffle"),
+                                               null_model = c("band_shuffle", "local_shuffle",
+                                                              "global_shuffle"),
+                                               tile_size = 150,
                                                nsim = 999,
+                                               cell_types = NULL,
+                                               exclude_types = NULL,
                                                min_cells = 10,
                                                fov_name = "fov",
                                                include_self_pairs = TRUE,
@@ -117,6 +146,19 @@ calculate_nhood_enrichment_by_band <- function(seurat_obj,
   pts <- sf::st_as_sf(coords[, c("x", "y")], coords = c("x", "y"))
   inside <- lengths(sf::st_intersects(pts, tumor)) > 0
   cells <- coords[!inside & !is.na(coords$cellType), c("x", "y", "cellType"), drop = FALSE]
+
+  for (arg in c("cell_types", "exclude_types")) {
+    v <- get(arg)
+    if (is.null(v)) next
+    if (!is.character(v)) stop("`", arg, "` must be NULL or a character vector.", call. = FALSE)
+    unknown <- setdiff(v, unique(cells$cellType))
+    if (length(unknown) > 0) {
+      warning("`", arg, "` value(s) not found among outside-tumor cells: ",
+              paste(unknown, collapse = ", "), call. = FALSE)
+    }
+  }
+  if (!is.null(cell_types)) cells <- cells[cells$cellType %in% cell_types, , drop = FALSE]
+  if (!is.null(exclude_types)) cells <- cells[!cells$cellType %in% exclude_types, , drop = FALSE]
 
   type_counts <- table(cells$cellType)
   cells <- cells[cells$cellType %in% names(type_counts)[type_counts >= min_cells], , drop = FALSE]
@@ -145,6 +187,7 @@ calculate_nhood_enrichment_by_band <- function(seurat_obj,
     k = k,
     neighbor_scope = neighbor_scope,
     null_model = null_model,
+    tile_size = tile_size,
     nsim = nsim,
     min_cells = min_cells,
     include_self_pairs = include_self_pairs,
@@ -161,6 +204,7 @@ calculate_nhood_enrichment_by_band <- function(seurat_obj,
 nhood_enrichment_core <- function(xy, cell_type, band_idx, band_breaks,
                                   neighbor_method = "radius", radius = 30, k = 10,
                                   neighbor_scope = "outside", null_model = "band_shuffle",
+                                  tile_size = 150,
                                   nsim = 999, min_cells = 10, include_self_pairs = TRUE,
                                   p_adjust_method = "BH", show_progress = FALSE) {
   if (!(is.numeric(nsim) && length(nsim) == 1 && is.finite(nsim) && nsim >= 1 &&
@@ -203,8 +247,28 @@ nhood_enrichment_core <- function(xy, cell_type, band_idx, band_breaks,
   }
 
   observed <- count_links(codes)
-  strata <- if (null_model == "band_shuffle") ifelse(is.na(band_idx), 0L, band_idx) else
-    rep(1L, n)
+  band0 <- ifelse(is.na(band_idx), 0L, band_idx)
+  strata <- switch(
+    null_model,
+    band_shuffle = band0,
+    global_shuffle = rep(1L, n),
+    local_shuffle = {
+      if (!(is.numeric(tile_size) && length(tile_size) == 1 && is.finite(tile_size) &&
+            tile_size > 0)) {
+        stop("`tile_size` must be a single positive number.", call. = FALSE)
+      }
+      as.integer(interaction(band0, floor(xy[, 1] / tile_size), floor(xy[, 2] / tile_size),
+                             drop = TRUE))
+    }
+  )
+  # Vectorized within-stratum permutation: slots sorted by stratum receive the
+  # labels of the same strata in random order.
+  slots <- order(strata)
+  shuffle <- function() {
+    out <- codes
+    out[slots] <- codes[order(strata, stats::runif(n))]
+    out
+  }
   sims <- matrix(0, nrow = nsim, ncol = nbins)
   pb <- NULL
   if (isTRUE(show_progress)) {
@@ -212,7 +276,7 @@ nhood_enrichment_core <- function(xy, cell_type, band_idx, band_breaks,
     on.exit(close(pb), add = TRUE)
   }
   for (s in seq_len(nsim)) {
-    sims[s, ] <- count_links(permute_within(codes, strata))
+    sims[s, ] <- count_links(shuffle())
     if (!is.null(pb)) utils::setTxtProgressBar(pb, s)
   }
 
@@ -269,6 +333,7 @@ nhood_enrichment_core <- function(xy, cell_type, band_idx, band_breaks,
   attr(out, "k") <- if (neighbor_method == "knn") k else NULL
   attr(out, "neighbor_scope") <- neighbor_scope
   attr(out, "null_model") <- null_model
+  attr(out, "tile_size") <- if (null_model == "local_shuffle") tile_size else NULL
   attr(out, "nsim") <- nsim
   attr(out, "band_breaks") <- band_breaks
   out
@@ -284,6 +349,9 @@ nhood_enrichment_core <- function(xy, cell_type, band_idx, band_breaks,
 #'   (average type-B neighbors per type-A cell; not compared to the null).
 #' @param alpha Significance level for marking cells with `*` (uses `p_adj`).
 #'   Set `NULL` to hide markers.
+#' @param min_effect Minimum absolute `log2_enrichment` for a cell to be marked:
+#'   only pairs with `p_adj < alpha` and `abs(log2_enrichment) >= min_effect`
+#'   get `*`. E.g. 0.5 requires at least about 1.4-fold enrichment or depletion.
 #' @param limit Color scale limit; values beyond `+/- limit` are drawn at the
 #'   limit. `NULL` uses the largest absolute value. Ignored for
 #'   `"mean_neighbors"`.
@@ -292,13 +360,12 @@ nhood_enrichment_core <- function(xy, cell_type, band_idx, band_breaks,
 plot_nhood_enrichment_heatmap <- function(ne,
                                           value = c("z_score", "log2_enrichment",
                                                     "mean_neighbors"),
-                                          alpha = 0.05, limit = NULL) {
+                                          alpha = 0.05, min_effect = 0, limit = NULL) {
   value <- match.arg(value)
   check_nhood_result(ne)
   df <- ne
   df$value <- df[[value]]
-  df$sig <- ""
-  if (!is.null(alpha)) df$sig <- ifelse(!is.na(df$p_adj) & df$p_adj < alpha, "*", "")
+  df$sig <- ifelse(nhood_significant(df, alpha, min_effect), "*", "")
   types <- sort(unique(c(df$type1, df$type2)))
   df$type1 <- factor(df$type1, levels = rev(types))
   df$type2 <- factor(df$type2, levels = types)
@@ -326,7 +393,7 @@ plot_nhood_enrichment_heatmap <- function(ne,
                    panel.grid = ggplot2::element_blank()) +
     ggplot2::labs(
       title = "Neighborhood enrichment by distance band from tumor",
-      subtitle = nhood_subtitle(ne, alpha),
+      subtitle = nhood_subtitle(ne, alpha, min_effect),
       x = "Neighbor cell type",
       y = "Anchor cell type (in band)",
       fill = nhood_value_label(value)
@@ -345,18 +412,20 @@ plot_nhood_enrichment_heatmap <- function(ne,
 #'   (anchor -> neighbor). `NULL` shows all pairs.
 #' @param value `"log2_enrichment"`, `"z_score"`, or `"mean_neighbors"`.
 #' @param alpha Significance level for filled points (uses `p_adj`).
+#' @param min_effect Minimum absolute `log2_enrichment` for a point to count as
+#'   significant (in addition to `p_adj < alpha`).
 #' @return ggplot object, faceted by pair.
 #' @export
 plot_nhood_enrichment_profile <- function(ne, pairs = NULL,
                                           value = c("log2_enrichment", "z_score",
                                                     "mean_neighbors"),
-                                          alpha = 0.05) {
+                                          alpha = 0.05, min_effect = 0) {
   value <- match.arg(value)
   check_nhood_result(ne)
   df <- select_nhood_pairs(ne, pairs)
   df$band_mid <- (df$band_inner + df$band_outer) / 2
   df$value <- df[[value]]
-  df$significant <- !is.na(df$p_adj) & df$p_adj < alpha
+  df$significant <- nhood_significant(df, alpha, min_effect)
   if (value == "log2_enrichment") {
     df$lo <- log2((df$null_lo + 1) / (df$null_mean + 1))
     df$hi <- log2((df$null_hi + 1) / (df$null_mean + 1))
@@ -384,13 +453,13 @@ plot_nhood_enrichment_profile <- function(ne, pairs = NULL,
                         size = 2.5, fill = "white") +
     ggplot2::scale_shape_manual(values = c(`FALSE` = 21, `TRUE` = 19),
                                 labels = c(`FALSE` = "not significant",
-                                           `TRUE` = paste0("p_adj < ", alpha)),
+                                           `TRUE` = nhood_sig_label(alpha, min_effect)),
                                 drop = FALSE, name = NULL) +
     ggplot2::facet_wrap(~pair, scales = "free_y") +
     ggplot2::theme_minimal() +
     ggplot2::labs(
       title = "Neighborhood enrichment vs. distance from tumor",
-      subtitle = nhood_subtitle(ne, alpha),
+      subtitle = nhood_subtitle(ne, alpha, min_effect),
       x = "Distance from tumor boundary (band midpoint)",
       y = nhood_value_label(value)
     )
@@ -405,6 +474,9 @@ plot_nhood_enrichment_profile <- function(ne, pairs = NULL,
 #' @param ne Output of [calculate_nhood_enrichment_by_band()].
 #' @param value `"log2_enrichment"` or `"z_score"`.
 #' @param alpha Significance level for outlined dots and for `only_significant`.
+#' @param min_effect Minimum absolute `log2_enrichment` for a dot to count as
+#'   significant (in addition to `p_adj < alpha`); also used by
+#'   `only_significant`.
 #' @param only_significant Logical; show only pairs significant in at least one
 #'   band (all pairs are shown if none is).
 #' @param pairs Optional character vector of pairs, written `"TypeA -> TypeB"`.
@@ -413,18 +485,19 @@ plot_nhood_enrichment_profile <- function(ne, pairs = NULL,
 #' @return ggplot object.
 #' @export
 plot_nhood_enrichment_dotplot <- function(ne, value = c("log2_enrichment", "z_score"),
-                                          alpha = 0.05, only_significant = TRUE,
+                                          alpha = 0.05, min_effect = 0,
+                                          only_significant = TRUE,
                                           pairs = NULL, include_self_pairs = TRUE,
                                           limit = NULL) {
   value <- match.arg(value)
   check_nhood_result(ne)
   df <- select_nhood_pairs(ne, pairs)
   if (!include_self_pairs) df <- df[df$type1 != df$type2, , drop = FALSE]
-  df$significant <- !is.na(df$p_adj) & df$p_adj < alpha
+  df$significant <- nhood_significant(df, alpha, min_effect)
   if (only_significant) {
     keep <- unique(df$pair[df$significant])
     if (length(keep) == 0) {
-      message("No pair has p_adj < ", alpha, "; showing all pairs.")
+      message("No pair meets ", nhood_sig_label(alpha, min_effect), "; showing all pairs.")
     } else {
       df <- df[df$pair %in% keep, , drop = FALSE]
     }
@@ -446,13 +519,13 @@ plot_nhood_enrichment_dotplot <- function(ne, value = c("log2_enrichment", "z_sc
                                   na.value = "grey90") +
     ggplot2::scale_color_manual(values = c(`FALSE` = "grey70", `TRUE` = "black"),
                                 labels = c(`FALSE` = "not significant",
-                                           `TRUE` = paste0("p_adj < ", alpha)),
+                                           `TRUE` = nhood_sig_label(alpha, min_effect)),
                                 drop = FALSE, name = NULL) +
     ggplot2::scale_size_continuous(range = c(1, 6), name = "-log10(p_adj)") +
     ggplot2::theme_minimal() +
     ggplot2::labs(
       title = "Neighborhood enrichment by distance band from tumor",
-      subtitle = nhood_subtitle(ne, alpha),
+      subtitle = nhood_subtitle(ne, alpha, min_effect),
       x = "Distance band from tumor boundary",
       y = "Anchor -> neighbor",
       fill = nhood_value_label(value)
@@ -602,15 +675,36 @@ nhood_value_label <- function(value) {
          mean_neighbors = "neighbors per anchor")
 }
 
-nhood_subtitle <- function(ne, alpha) {
+nhood_subtitle <- function(ne, alpha, min_effect = 0) {
   nb <- if (identical(attr(ne, "neighbor_method"), "knn")) {
     paste0("k = ", attr(ne, "k"), " nearest neighbors")
   } else {
     paste0("radius = ", format_num(attr(ne, "radius")))
   }
+  null <- attr(ne, "null_model")
+  if (identical(null, "local_shuffle")) {
+    null <- paste0(null, ", tile ", format_num(attr(ne, "tile_size")))
+  }
   s <- paste0(nb, "  |  neighbors: ", attr(ne, "neighbor_scope"),
-              "  |  null: ", attr(ne, "null_model"), " (", attr(ne, "nsim"), " perms)")
-  if (!is.null(alpha)) s <- paste0(s, ", marked: p_adj < ", alpha)
+              "  |  null: ", null, " (", attr(ne, "nsim"), " perms)")
+  if (!is.null(alpha)) s <- paste0(s, ", marked: ", nhood_sig_label(alpha, min_effect))
+  s
+}
+
+# Significance used by the plots: p_adj < alpha and |log2_enrichment| >= min_effect.
+nhood_significant <- function(df, alpha, min_effect) {
+  if (!(is.numeric(min_effect) && length(min_effect) == 1 && is.finite(min_effect) &&
+        min_effect >= 0)) {
+    stop("`min_effect` must be a single non-negative number.", call. = FALSE)
+  }
+  if (is.null(alpha)) return(rep(FALSE, nrow(df)))
+  !is.na(df$p_adj) & df$p_adj < alpha &
+    !is.na(df$log2_enrichment) & abs(df$log2_enrichment) >= min_effect
+}
+
+nhood_sig_label <- function(alpha, min_effect) {
+  s <- paste0("p_adj < ", alpha)
+  if (min_effect > 0) s <- paste0(s, " & |log2 enr.| >= ", format_num(min_effect))
   s
 }
 

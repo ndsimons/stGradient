@@ -68,3 +68,39 @@ test_that("pairs with too few anchors are NA and self pairs can be dropped", {
   expect_true(all(is.na(res$z_score)))
   expect_false(any(res$type1 == res$type2))
 })
+
+test_that("local_shuffle ignores compartments but keeps fine-scale contacts", {
+  set.seed(6)
+  n <- 3000
+  x <- stats::runif(n, 0, 100)
+  y <- stats::runif(n, 0, 400)
+  # Two compartments: A/B mixed at random below y = 200; C, D (rare) and E above.
+  type <- ifelse(y < 200, sample(c("A", "B"), n, TRUE),
+                 sample(c("C", "D", "E"), n, TRUE, prob = c(0.1, 0.1, 0.8)))
+  # Planted contact: C cells moved next to D cells.
+  cc <- which(type == "C")
+  dd <- which(type == "D")
+  host <- dd[sample.int(length(dd), length(cc), replace = TRUE)]
+  x[cc] <- pmin(pmax(x[host] + stats::runif(length(cc), -2, 2), 0), 99.9)
+  y[cc] <- pmin(pmax(y[host] + stats::runif(length(cc), -2, 2), 200), 399.9)
+  band <- rep(1L, n)
+
+  run <- function(null) {
+    nhood_enrichment_core(cbind(x, y), type, band, c(0, 100), radius = 10, nsim = 199,
+                          null_model = null, tile_size = 50, min_cells = 5)
+  }
+  band_res <- run("band_shuffle")
+  local_res <- run("local_shuffle")
+
+  expect_gt(get_row(band_res, 1, "A", "B")$z_score, 5)
+  expect_lt(abs(get_row(local_res, 1, "A", "B")$z_score), 3)
+  expect_gt(get_row(local_res, 1, "C", "D")$z_score, 3)
+  expect_equal(attr(local_res, "tile_size"), 50)
+})
+
+test_that("min_effect requires both p_adj and effect size", {
+  df <- data.frame(p_adj = c(0.01, 0.01, 0.2, NA), log2_enrichment = c(1, 0.1, 2, 2))
+  expect_equal(nhood_significant(df, 0.05, 0), c(TRUE, TRUE, FALSE, FALSE))
+  expect_equal(nhood_significant(df, 0.05, 0.5), c(TRUE, FALSE, FALSE, FALSE))
+  expect_error(nhood_significant(df, 0.05, -1), "min_effect")
+})
