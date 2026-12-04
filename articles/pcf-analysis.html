@@ -369,6 +369,61 @@ show g relative to the null. The band polygons are stored in
 <code>attr(band_pcf, "bands")</code> for plotting.</p>
 </div>
 <div class="section level2">
+<h2 id="neighborhood-enrichment-by-distance-band">Neighborhood Enrichment by Distance Band<a class="anchor" aria-label="anchor" href="#neighborhood-enrichment-by-distance-band"></a>
+</h2>
+<p><code><a href="../reference/calculate_nhood_enrichment_by_band.html">calculate_nhood_enrichment_by_band()</a></code> is an alternative
+to the per-band PCF that avoids band-edge effects and gives one number
+per pair and band. For every ordered pair (anchor A -&gt; neighbor B) it
+counts how often type-A cells in a band have type-B cells as spatial
+neighbors, and compares that count to label permutations. Neighbors are
+found once over all outside-tumor cells, by radius or k nearest
+neighbors, so an anchor near a band edge still sees its full
+neighborhood.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">ne</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calculate_nhood_enrichment_by_band.html">calculate_nhood_enrichment_by_band</a></span><span class="op">(</span></span>
+<span>  seurat_obj <span class="op">=</span> <span class="va">seurat_obj</span>,</span>
+<span>  polygons <span class="op">=</span> <span class="va">auto_polygons</span>,</span>
+<span>  celltype_col <span class="op">=</span> <span class="st">"cellType"</span>,</span>
+<span>  band_breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">50</span>, <span class="fl">100</span>, <span class="fl">150</span>, <span class="fl">200</span><span class="op">)</span>,</span>
+<span>  neighbor_method <span class="op">=</span> <span class="st">"radius"</span>,   <span class="co"># or "knn" with k = 10</span></span>
+<span>  radius <span class="op">=</span> <span class="fl">30</span>,</span>
+<span>  neighbor_scope <span class="op">=</span> <span class="st">"outside"</span>,   <span class="co"># or "band": count only neighbors in the anchor's band</span></span>
+<span>  null_model <span class="op">=</span> <span class="st">"band_shuffle"</span>,  <span class="co"># or "global_shuffle"</span></span>
+<span>  nsim <span class="op">=</span> <span class="fl">999</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="../reference/plot_nhood_enrichment_dotplot.html">plot_nhood_enrichment_dotplot</a></span><span class="op">(</span><span class="va">ne</span><span class="op">)</span>                     <span class="co"># significant pairs x bands, one panel</span></span>
+<span><span class="fu"><a href="../reference/plot_nhood_enrichment_heatmap.html">plot_nhood_enrichment_heatmap</a></span><span class="op">(</span><span class="va">ne</span>, value <span class="op">=</span> <span class="st">"z_score"</span><span class="op">)</span>  <span class="co"># one anchor x neighbor heatmap per band</span></span>
+<span><span class="fu"><a href="../reference/plot_nhood_enrichment_profile.html">plot_nhood_enrichment_profile</a></span><span class="op">(</span><span class="va">ne</span>, pairs <span class="op">=</span> <span class="st">"CD8+ T Cells -&gt; Macrophages"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/plot_nhood_enrichment_map.html">plot_nhood_enrichment_map</a></span><span class="op">(</span><span class="va">ne</span>, <span class="st">"CD8+ T Cells"</span>, <span class="st">"Macrophages"</span><span class="op">)</span>  <span class="co"># where the cells are</span></span></code></pre></div>
+<p>Each row of <code>ne</code> has the observed A-&gt;B link count, the
+null mean, SD and 95% interval, <code>z_score</code>,
+<code>log2_enrichment</code>
+(<code>log2((observed + 1) / (null_mean + 1))</code>),
+<code>mean_neighbors</code> (B neighbors per A cell), and a two-sided
+Monte Carlo <code>p_value</code> with <code>p_adj</code> (BH across all
+bands and pairs). Positive values mean A and B are neighbors more often
+than expected (clustered); negative values mean less often
+(avoidance).</p>
+<ul>
+<li>
+<code>"band_shuffle"</code> permutes labels within each band, so
+each band keeps its cell-type mix and two types that are both enriched
+near the tumor are not called neighbors just because of that
+gradient.</li>
+<li>
+<code>"global_shuffle"</code> permutes labels across all outside
+cells, so composition gradients are also flagged.</li>
+<li>The smallest possible p-value is <code>1 / (nsim + 1)</code>. With
+many pairs and bands, keep <code>nsim</code> around 999 or more;
+permutations are fast because the neighbor graph is built once.</li>
+<li>Results describe one tissue section. To compare across patients,
+compute this per sample and test the per-sample <code>z_score</code> or
+<code>log2_enrichment</code> across samples.</li>
+</ul>
+</div>
+<div class="section level2">
 <h2 id="notes">Notes<a class="anchor" aria-label="anchor" href="#notes"></a>
 </h2>
 <ul>

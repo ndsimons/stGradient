@@ -64,6 +64,21 @@ Pair correlation functions outside tumor polygons
 - [`plot_pcf_band_profile()`](plot_pcf_band_profile.md) : Plot PCF
   Across Distance Bands
 
+## Neighborhood Enrichment
+
+Cell-type neighbor enrichment by distance band from tumor polygons
+
+- [`calculate_nhood_enrichment_by_band()`](calculate_nhood_enrichment_by_band.md)
+  : Neighborhood Enrichment Within Distance Bands Around Tumor Polygons
+- [`plot_nhood_enrichment_heatmap()`](plot_nhood_enrichment_heatmap.md)
+  : Plot Per-Band Neighborhood Enrichment Heatmaps
+- [`plot_nhood_enrichment_profile()`](plot_nhood_enrichment_profile.md)
+  : Plot Neighborhood Enrichment Across Distance Bands
+- [`plot_nhood_enrichment_dotplot()`](plot_nhood_enrichment_dotplot.md)
+  : Dot Plot of Neighborhood Enrichment by Pair and Band
+- [`plot_nhood_enrichment_map()`](plot_nhood_enrichment_map.md) : Map
+  Cells of One Pair With Distance Bands
+
 ## Gene-Distance Analysis
 
 Model gene expression as a function of spatial distance

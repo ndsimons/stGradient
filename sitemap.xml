@@ -21,6 +21,7 @@
 <url><loc>/reference/calculate_composition_difference.html</loc></url>
 <url><loc>/reference/calculate_de_strength.html</loc></url>
 <url><loc>/reference/calculate_distance_profile.html</loc></url>
+<url><loc>/reference/calculate_nhood_enrichment_by_band.html</loc></url>
 <url><loc>/reference/calculate_pcf_by_band.html</loc></url>
 <url><loc>/reference/calculate_pcf_outside_summary.html</loc></url>
 <url><loc>/reference/calculate_transcriptomic_distance.html</loc></url>
@@ -43,6 +44,10 @@
 <url><loc>/reference/plot_dbscan_polygons.html</loc></url>
 <url><loc>/reference/plot_distance_comparison.html</loc></url>
 <url><loc>/reference/plot_distance_genes.html</loc></url>
+<url><loc>/reference/plot_nhood_enrichment_dotplot.html</loc></url>
+<url><loc>/reference/plot_nhood_enrichment_heatmap.html</loc></url>
+<url><loc>/reference/plot_nhood_enrichment_map.html</loc></url>
+<url><loc>/reference/plot_nhood_enrichment_profile.html</loc></url>
 <url><loc>/reference/plot_pcf_band_heatmap.html</loc></url>
 <url><loc>/reference/plot_pcf_band_profile.html</loc></url>
 <url><loc>/reference/plot_pcf_outside_heatmap.html</loc></url>
