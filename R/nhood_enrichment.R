@@ -474,6 +474,8 @@ plot_nhood_enrichment_dotplot <- function(ne, value = c("log2_enrichment", "z_sc
 #' @param hatch_spacing Distance between hatch lines in the tumor ROI, in
 #'   coordinate units (microns). Smaller values give denser hatching. `NULL`
 #'   uses 1/50 of the larger side of the cell extent.
+#' @param hatch_color Color of the hatch lines in the tumor ROI (any R color,
+#'   e.g. `"grey60"`, `"black"`, `"#1f77b4"`). Also used in the legend key.
 #' @param band_edge_dash Two whole numbers from 1 to 15: dash length and gap
 #'   length of the band-edge lines, in multiples of the line width. Smaller
 #'   values give tighter dashes, e.g. `c(2, 2)`; the default `c(4, 4)` is
@@ -481,12 +483,17 @@ plot_nhood_enrichment_dotplot <- function(ne, value = c("log2_enrichment", "z_sc
 #' @return ggplot object.
 #' @export
 plot_nhood_enrichment_map <- function(ne, type1, type2, point_size = 0.4,
-                                      hatch_spacing = NULL, band_edge_dash = c(4, 4)) {
+                                      hatch_spacing = NULL, hatch_color = "grey60",
+                                      band_edge_dash = c(4, 4)) {
   check_nhood_result(ne)
   if (!is.null(hatch_spacing) &&
       !(is.numeric(hatch_spacing) && length(hatch_spacing) == 1 &&
         is.finite(hatch_spacing) && hatch_spacing > 0)) {
     stop("`hatch_spacing` must be NULL or a single positive number.", call. = FALSE)
+  }
+  if (!(length(hatch_color) == 1 && !is.na(hatch_color) &&
+        !inherits(tryCatch(grDevices::col2rgb(hatch_color), error = identity), "error"))) {
+    stop("`hatch_color` must be a single valid R color.", call. = FALSE)
   }
   if (!(is.numeric(band_edge_dash) && length(band_edge_dash) == 2 &&
         all(band_edge_dash %in% 1:15))) {
@@ -535,13 +542,13 @@ plot_nhood_enrichment_map <- function(ne, type1, type2, point_size = 0.4,
     ggplot2::geom_point(data = cells, ggplot2::aes(x = .data$x, y = .data$y, color = .data$role),
                         size = point_size)
   if (length(hatch) > 0) {
-    p <- p + ggplot2::geom_sf(data = sf::st_sf(geometry = hatch), color = "grey30",
+    p <- p + ggplot2::geom_sf(data = sf::st_sf(geometry = hatch), color = hatch_color,
                               linewidth = 0.3)
   }
   p <- p +
     ggplot2::geom_sf(data = sf::st_sf(lbl = "Tumor ROI", geometry = tumor),
                      ggplot2::aes(fill = .data$lbl), color = "black", linewidth = 0.5,
-                     key_glyph = draw_key_hatch)
+                     key_glyph = draw_key_hatch(hatch_color))
   if (length(edges) > 0) {
     p <- p + ggplot2::geom_sf(data = sf::st_sf(lbl = "Band edge", geometry = edges),
                               ggplot2::aes(linetype = .data$lbl), color = "grey30",
@@ -623,14 +630,16 @@ hatch_lines <- function(geom, spacing) {
   out[!sf::st_is_empty(out)]
 }
 
-# Legend key showing a hatched, outlined square.
-draw_key_hatch <- function(data, params, size) {
-  grid::grobTree(
-    grid::segmentsGrob(x0 = c(0, 0, 0.33), y0 = c(0.33, 0, 0),
-                       x1 = c(0.67, 1, 1), y1 = c(1, 1, 0.67),
-                       gp = grid::gpar(col = "grey30", lwd = 1)),
-    grid::rectGrob(gp = grid::gpar(col = "black", fill = NA, lwd = 1))
-  )
+# Legend key showing a hatched, outlined square with hatch lines in `color`.
+draw_key_hatch <- function(color) {
+  function(data, params, size) {
+    grid::grobTree(
+      grid::segmentsGrob(x0 = c(0, 0, 0.33), y0 = c(0.33, 0, 0),
+                         x1 = c(0.67, 1, 1), y1 = c(1, 1, 0.67),
+                         gp = grid::gpar(col = color, lwd = 1)),
+      grid::rectGrob(gp = grid::gpar(col = "black", fill = NA, lwd = 1))
+    )
+  }
 }
 
 squish_to <- function(x, range = c(0, 1), only.finite = TRUE) {
