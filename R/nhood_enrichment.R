@@ -463,8 +463,9 @@ plot_nhood_enrichment_dotplot <- function(ne, value = c("log2_enrichment", "z_sc
 #'
 #' Spatial plot of the outside-tumor cells used by
 #' [calculate_nhood_enrichment_by_band()], highlighting the anchor and neighbor
-#' types of one pair, with tumor polygons and band edges drawn. Useful for
-#' checking where an enrichment comes from.
+#' types of one pair, with tumor polygons (hatched) and band edges (dashed)
+#' drawn and labeled in the legend. Useful for checking where an enrichment
+#' comes from.
 #'
 #' @param ne Output of [calculate_nhood_enrichment_by_band()].
 #' @param type1 Anchor cell type.
@@ -501,19 +502,33 @@ plot_nhood_enrichment_map <- function(ne, type1, type2, point_size = 0.4) {
     sf::st_intersection(sf::st_boundary(sf::st_buffer(tumor, b, nQuadSegs = 32)), bbox)
   }))
 
+  extent <- max(diff(range(cells$x)), diff(range(cells$y)))
+  hatch <- hatch_lines(tumor, spacing = extent / 50)
+
   .data <- NULL
   p <- ggplot2::ggplot() +
     ggplot2::geom_point(data = cells, ggplot2::aes(x = .data$x, y = .data$y, color = .data$role),
-                        size = point_size) +
-    ggplot2::geom_sf(data = sf::st_sf(geometry = tumor), fill = "grey40", alpha = 0.3,
-                     color = "black", linewidth = 0.4)
+                        size = point_size)
+  if (length(hatch) > 0) {
+    p <- p + ggplot2::geom_sf(data = sf::st_sf(geometry = hatch), color = "grey30",
+                              linewidth = 0.3)
+  }
+  p <- p +
+    ggplot2::geom_sf(data = sf::st_sf(lbl = "Tumor ROI", geometry = tumor),
+                     ggplot2::aes(fill = .data$lbl), color = "black", linewidth = 0.5,
+                     key_glyph = draw_key_hatch)
   if (length(edges) > 0) {
-    p <- p + ggplot2::geom_sf(data = sf::st_sf(geometry = edges), color = "grey30",
-                              linetype = "dashed", linewidth = 0.3)
+    p <- p + ggplot2::geom_sf(data = sf::st_sf(lbl = "Band edge", geometry = edges),
+                              ggplot2::aes(linetype = .data$lbl), color = "grey30",
+                              linewidth = 0.3)
   }
   p +
     ggplot2::scale_color_manual(values = colors, name = NULL) +
-    ggplot2::guides(color = ggplot2::guide_legend(override.aes = list(size = 3))) +
+    ggplot2::scale_fill_manual(values = c(`Tumor ROI` = "transparent"), name = NULL) +
+    ggplot2::scale_linetype_manual(values = c(`Band edge` = "dashed"), name = NULL) +
+    ggplot2::guides(color = ggplot2::guide_legend(override.aes = list(size = 3), order = 1),
+                    fill = ggplot2::guide_legend(order = 2),
+                    linetype = ggplot2::guide_legend(order = 3)) +
     ggplot2::coord_sf(datum = NA) +
     ggplot2::theme_minimal() +
     ggplot2::labs(
@@ -565,6 +580,32 @@ nhood_subtitle <- function(ne, alpha) {
               "  |  null: ", attr(ne, "null_model"), " (", attr(ne, "nsim"), " perms)")
   if (!is.null(alpha)) s <- paste0(s, ", marked: p_adj < ", alpha)
   s
+}
+
+# Diagonal hatch lines clipped to a polygon geometry.
+hatch_lines <- function(geom, spacing) {
+  bb <- sf::st_bbox(geom)
+  w <- unname((bb["xmax"] - bb["xmin"]) + (bb["ymax"] - bb["ymin"]))
+  if (!is.finite(w) || w <= 0 || !is.finite(spacing) || spacing <= 0) {
+    return(sf::st_sfc())
+  }
+  x0 <- unname(bb["xmin"])
+  y0 <- unname(bb["ymin"])
+  lines <- sf::st_sfc(lapply(seq(-w, w, by = spacing), function(o) {
+    sf::st_linestring(rbind(c(x0, y0 + o), c(x0 + w, y0 + o + w)))
+  }))
+  out <- sf::st_intersection(sf::st_union(lines), geom)
+  out[!sf::st_is_empty(out)]
+}
+
+# Legend key showing a hatched, outlined square.
+draw_key_hatch <- function(data, params, size) {
+  grid::grobTree(
+    grid::segmentsGrob(x0 = c(0, 0, 0.33), y0 = c(0.33, 0, 0),
+                       x1 = c(0.67, 1, 1), y1 = c(1, 1, 0.67),
+                       gp = grid::gpar(col = "grey30", lwd = 1)),
+    grid::rectGrob(gp = grid::gpar(col = "black", fill = NA, lwd = 1))
+  )
 }
 
 squish_to <- function(x, range = c(0, 1), only.finite = TRUE) {

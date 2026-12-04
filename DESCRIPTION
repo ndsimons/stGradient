@@ -26,7 +26,8 @@ Imports:
     magrittr,
     dbscan,
     concaveman,
-    cowplot
+    cowplot,
+    grid
 Suggests:
     testthat,
     patchwork,
