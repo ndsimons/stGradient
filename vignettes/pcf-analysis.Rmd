@@ -172,6 +172,37 @@ Null models (`nsim` simulations, two-sided Monte Carlo p-value per band, pair an
 
 In anchored mode, raw g is high for every anchor type near the tumor because neighbor density there is higher than average. Use `plot_pcf_band_heatmap(band_pcf, value = "g_over_null")` to show g relative to the null. The band polygons are stored in `attr(band_pcf, "bands")` for plotting.
 
+## Neighborhood Enrichment by Distance Band
+
+`calculate_nhood_enrichment_by_band()` is an alternative to the per-band PCF that avoids band-edge effects and gives one number per pair and band. For every ordered pair (anchor A -> neighbor B) it counts how often type-A cells in a band have type-B cells as spatial neighbors, and compares that count to label permutations. Neighbors are found once over all outside-tumor cells, by radius or k nearest neighbors, so an anchor near a band edge still sees its full neighborhood.
+
+```{r nhood-by-band}
+set.seed(1)
+ne <- calculate_nhood_enrichment_by_band(
+  seurat_obj = seurat_obj,
+  polygons = auto_polygons,
+  celltype_col = "cellType",
+  band_breaks = c(0, 50, 100, 150, 200),
+  neighbor_method = "radius",   # or "knn" with k = 10
+  radius = 30,
+  neighbor_scope = "outside",   # or "band": count only neighbors in the anchor's band
+  null_model = "band_shuffle",  # or "global_shuffle"
+  nsim = 999
+)
+
+plot_nhood_enrichment_dotplot(ne)                     # significant pairs x bands, one panel
+plot_nhood_enrichment_heatmap(ne, value = "z_score")  # one anchor x neighbor heatmap per band
+plot_nhood_enrichment_profile(ne, pairs = "CD8+ T Cells -> Macrophages")
+plot_nhood_enrichment_map(ne, "CD8+ T Cells", "Macrophages")  # where the cells are
+```
+
+Each row of `ne` has the observed A->B link count, the null mean, SD and 95% interval, `z_score`, `log2_enrichment` (`log2((observed + 1) / (null_mean + 1))`), `mean_neighbors` (B neighbors per A cell), and a two-sided Monte Carlo `p_value` with `p_adj` (BH across all bands and pairs). Positive values mean A and B are neighbors more often than expected (clustered); negative values mean less often (avoidance).
+
+- `"band_shuffle"` permutes labels within each band, so each band keeps its cell-type mix and two types that are both enriched near the tumor are not called neighbors just because of that gradient.
+- `"global_shuffle"` permutes labels across all outside cells, so composition gradients are also flagged.
+- The smallest possible p-value is `1 / (nsim + 1)`. With many pairs and bands, keep `nsim` around 999 or more; permutations are fast because the neighbor graph is built once.
+- Results describe one tissue section. To compare across patients, compute this per sample and test the per-sample `z_score` or `log2_enrichment` across samples.
+
 ## Notes
 
 - These PCF helpers analyze **only cells outside polygons** by design
