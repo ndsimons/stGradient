@@ -116,13 +116,13 @@ Data frame with one row per band and ordered pair: \`band\`,
 \`type2\` (neighbor), \`n_type1\` (anchor cells in the band),
 \`n_type2\` (neighbor-type cells in scope), \`observed\` (A-\>B links),
 \`mean_neighbors\` (\`observed / n_type1\`), \`null_mean\`, \`null_sd\`,
-\`null_lo\`, \`null_hi\` (2.5 simulation quantiles of the link count),
-\`z_score\`, \`log2_enrichment\` (\`log2((observed + 1) / (null_mean +
-1))\`), \`p_value\`, \`p_adj\`. Attributes: \`neighbor_method\`,
-\`radius\`, \`k\`, \`neighbor_scope\`, \`null_model\`, \`nsim\`,
-\`band_breaks\`, \`cells\` (outside cells with \`x\`, \`y\`,
-\`cellType\`, \`d_tumor\`, \`band\`) and \`tumor\` (unioned tumor
-geometry), used by \[plot_nhood_enrichment_map()\].
+\`null_lo\`, \`null_hi\` (2.5% and 97.5% simulation quantiles of the
+link count), \`z_score\`, \`log2_enrichment\` (\`log2((observed + 1) /
+(null_mean + 1))\`), \`p_value\`, \`p_adj\`. Attributes:
+\`neighbor_method\`, \`radius\`, \`k\`, \`neighbor_scope\`,
+\`null_model\`, \`nsim\`, \`band_breaks\`, \`cells\` (outside cells with
+\`x\`, \`y\`, \`cellType\`, \`d_tumor\`, \`band\`) and \`tumor\`
+(unioned tumor geometry), used by \[plot_nhood_enrichment_map()\].
 
 ## Details
 

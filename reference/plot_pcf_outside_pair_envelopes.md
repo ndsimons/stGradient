@@ -1,5 +1,10 @@
 # Plot Outside-Polygon PCF Envelopes for All Cell-Type Pairs
 
+Computes and plots envelope-based pair correlation curves for all
+requested cell-type pairs outside polygons. When \`file\` is provided,
+each pair is saved as its own PNG named \`\<file
+stem\>\_\<type1\>\_vs\_\<type2\>.png\`.
+
 ## Usage
 
 ``` r
@@ -116,32 +121,37 @@ plot_pcf_outside_pair_envelopes(
   Distance range \`c(lower, upper)\` in microns. \`upper\` sets the
   largest distance computed (default: the \`spatstat\` default maximum).
   For global envelopes the test covers \`\[lower, upper\]\`; \`lower\`
-  defaults to \`bw\` (or 5
+  defaults to \`bw\` (or 5% of \`upper\` when \`bw\` is \`NULL\`)
+  because g(r) is unstable near 0.
+
+## Value
 
 Named list of envelope objects. Each has attributes \`null_model\`,
 \`envelope_type\`, \`alpha\` (significance level), and \`r_range\`;
-global envelopes also have \`p_value\` (MAD test). Computes and plots
-envelope-based pair correlation curves for all requested cell-type pairs
-outside polygons. When \`file\` is provided, each pair is saved as its
-own PNG named \`\<file stem\>\_\<type1\>\_vs\_\<type2\>.png\`. Two null
-models are available: \* \`"csr"\`: complete spatial randomness. Points
-are placed uniformly at random in the outside-tumor window with
-independent labels. This tests clustering of the cells themselves as
-well as co-localization, and tissue is rarely uniform. \*
+global envelopes also have \`p_value\` (MAD test).
+
+## Details
+
+Two null models are available: \* \`"csr"\`: complete spatial
+randomness. Points are placed uniformly at random in the outside-tumor
+window with independent labels. This tests clustering of the cells
+themselves as well as co-localization, and tissue is rarely uniform. \*
 \`"band_permutation"\`: cell positions are kept and cell-type labels are
 permuted among cells in the same distance band from the tumor boundary
 (bands of width \`band_width\`). This tests whether two types
 co-localize beyond what their shared distance-to-tumor gradients
 explain. Use \`band_width = Inf\` for plain random labelling across all
-outside cells.Two envelope types are available: \* \`"global"\`
-(default): a simultaneous envelope (\`spatstat\` \`global = TRUE\`,
-maximum absolute deviation). The observed curve leaves it anywhere in
-\`r_range\` with probability \`1 / (nsim + 1)\` under the null, so it
-can be read across all distances at once without multiple testing. The
-band has the same width at every distance. A matching MAD test p-value,
-computed from the same simulations, is stored in the \`p_value\`
-attribute. With \`null_model = "band_permutation"\`, \`2 \* nsim\`
-permutations are run: the second set estimates the null mean curve. \*
-\`"pointwise"\`: separate envelopes at each distance, with a two-sided
-significance level of \`2 / (nsim + 1)\` at each single r. Checking many
-distances inflates the false-positive rate.
+outside cells.
+
+Two envelope types are available: \* \`"global"\` (default): a
+simultaneous envelope (\`spatstat\` \`global = TRUE\`, maximum absolute
+deviation). The observed curve leaves it anywhere in \`r_range\` with
+probability \`1 / (nsim + 1)\` under the null, so it can be read across
+all distances at once without multiple testing. The band has the same
+width at every distance. A matching MAD test p-value, computed from the
+same simulations, is stored in the \`p_value\` attribute. With
+\`null_model = "band_permutation"\`, \`2 \* nsim\` permutations are run:
+the second set estimates the null mean curve. \* \`"pointwise"\`:
+separate envelopes at each distance, with a two-sided significance level
+of \`2 / (nsim + 1)\` at each single r. Checking many distances inflates
+the false-positive rate.
