@@ -2,8 +2,9 @@
 
 Spatial plot of the outside-tumor cells used by
 \[calculate_nhood_enrichment_by_band()\], highlighting the anchor and
-neighbor types of one pair, with tumor polygons and band edges drawn.
-Useful for checking where an enrichment comes from.
+neighbor types of one pair, with tumor polygons (hatched) and band edges
+(dashed) drawn and labeled in the legend. Useful for checking where an
+enrichment comes from.
 
 ## Usage
 
