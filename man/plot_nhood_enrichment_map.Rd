@@ -4,7 +4,14 @@
 \alias{plot_nhood_enrichment_map}
 \title{Map Cells of One Pair With Distance Bands}
 \usage{
-plot_nhood_enrichment_map(ne, type1, type2, point_size = 0.4)
+plot_nhood_enrichment_map(
+  ne,
+  type1,
+  type2,
+  point_size = 0.4,
+  hatch_spacing = NULL,
+  band_edge_dash = c(4, 4)
+)
 }
 \arguments{
 \item{ne}{Output of [calculate_nhood_enrichment_by_band()].}
@@ -14,6 +21,15 @@ plot_nhood_enrichment_map(ne, type1, type2, point_size = 0.4)
 \item{type2}{Neighbor cell type.}
 
 \item{point_size}{Point size.}
+
+\item{hatch_spacing}{Distance between hatch lines in the tumor ROI, in
+coordinate units (microns). Smaller values give denser hatching. `NULL`
+uses 1/50 of the larger side of the cell extent.}
+
+\item{band_edge_dash}{Two whole numbers from 1 to 15: dash length and gap
+length of the band-edge lines, in multiples of the line width. Smaller
+values give tighter dashes, e.g. `c(2, 2)`; the default `c(4, 4)` is
+ggplot2's `"dashed"`.}
 }
 \value{
 ggplot object.

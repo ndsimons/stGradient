@@ -471,10 +471,29 @@ plot_nhood_enrichment_dotplot <- function(ne, value = c("log2_enrichment", "z_sc
 #' @param type1 Anchor cell type.
 #' @param type2 Neighbor cell type.
 #' @param point_size Point size.
+#' @param hatch_spacing Distance between hatch lines in the tumor ROI, in
+#'   coordinate units (microns). Smaller values give denser hatching. `NULL`
+#'   uses 1/50 of the larger side of the cell extent.
+#' @param band_edge_dash Two whole numbers from 1 to 15: dash length and gap
+#'   length of the band-edge lines, in multiples of the line width. Smaller
+#'   values give tighter dashes, e.g. `c(2, 2)`; the default `c(4, 4)` is
+#'   ggplot2's `"dashed"`.
 #' @return ggplot object.
 #' @export
-plot_nhood_enrichment_map <- function(ne, type1, type2, point_size = 0.4) {
+plot_nhood_enrichment_map <- function(ne, type1, type2, point_size = 0.4,
+                                      hatch_spacing = NULL, band_edge_dash = c(4, 4)) {
   check_nhood_result(ne)
+  if (!is.null(hatch_spacing) &&
+      !(is.numeric(hatch_spacing) && length(hatch_spacing) == 1 &&
+        is.finite(hatch_spacing) && hatch_spacing > 0)) {
+    stop("`hatch_spacing` must be NULL or a single positive number.", call. = FALSE)
+  }
+  if (!(is.numeric(band_edge_dash) && length(band_edge_dash) == 2 &&
+        all(band_edge_dash %in% 1:15))) {
+    stop("`band_edge_dash` must be two whole numbers from 1 to 15 (dash, gap).",
+         call. = FALSE)
+  }
+  edge_linetype <- sprintf("%X%X", band_edge_dash[1], band_edge_dash[2])
   cells <- attr(ne, "cells")
   tumor <- attr(ne, "tumor")
   if (is.null(cells) || is.null(tumor)) {
@@ -502,8 +521,14 @@ plot_nhood_enrichment_map <- function(ne, type1, type2, point_size = 0.4) {
     sf::st_intersection(sf::st_boundary(sf::st_buffer(tumor, b, nQuadSegs = 32)), bbox)
   }))
 
-  extent <- max(diff(range(cells$x)), diff(range(cells$y)))
-  hatch <- hatch_lines(tumor, spacing = extent / 50)
+  if (is.null(hatch_spacing)) {
+    hatch_spacing <- max(diff(range(cells$x)), diff(range(cells$y))) / 50
+  }
+  bb <- sf::st_bbox(tumor)
+  if (2 * ((bb[["xmax"]] - bb[["xmin"]]) + (bb[["ymax"]] - bb[["ymin"]])) / hatch_spacing > 20000) {
+    stop("`hatch_spacing` is too small for this ROI (over 20000 hatch lines).", call. = FALSE)
+  }
+  hatch <- hatch_lines(tumor, spacing = hatch_spacing)
 
   .data <- NULL
   p <- ggplot2::ggplot() +
@@ -525,7 +550,7 @@ plot_nhood_enrichment_map <- function(ne, type1, type2, point_size = 0.4) {
   p +
     ggplot2::scale_color_manual(values = colors, name = NULL) +
     ggplot2::scale_fill_manual(values = c(`Tumor ROI` = "transparent"), name = NULL) +
-    ggplot2::scale_linetype_manual(values = c(`Band edge` = "dashed"), name = NULL) +
+    ggplot2::scale_linetype_manual(values = c(`Band edge` = edge_linetype), name = NULL) +
     ggplot2::guides(color = ggplot2::guide_legend(override.aes = list(size = 3), order = 1),
                     fill = ggplot2::guide_legend(order = 2),
                     linetype = ggplot2::guide_legend(order = 3)) +
