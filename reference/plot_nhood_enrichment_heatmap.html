@@ -60,6 +60,7 @@
 <span>  <span class="va">ne</span>,</span>
 <span>  value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"z_score"</span>, <span class="st">"log2_enrichment"</span>, <span class="st">"mean_neighbors"</span><span class="op">)</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
+<span>  min_effect <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  limit <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -80,6 +81,12 @@
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
 <dd><p>Significance level for marking cells with `*` (uses `p_adj`).
 Set `NULL` to hide markers.</p></dd>
+
+
+<dt id="arg-min-effect">min_effect<a class="anchor" aria-label="anchor" href="#arg-min-effect"></a></dt>
+<dd><p>Minimum absolute `log2_enrichment` for a cell to be marked:
+only pairs with `p_adj &lt; alpha` and `abs(log2_enrichment) &gt;= min_effect`
+get `*`. E.g. 0.5 requires at least about 1.4-fold enrichment or depletion.</p></dd>
 
 
 <dt id="arg-limit">limit<a class="anchor" aria-label="anchor" href="#arg-limit"></a></dt>

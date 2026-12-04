@@ -281,12 +281,14 @@ ne <- calculate_nhood_enrichment_by_band(
   neighbor_method = "radius",   # or "knn" with k = 10
   radius = 30,
   neighbor_scope = "outside",   # or "band": count only neighbors in the anchor's band
-  null_model = "band_shuffle",  # or "global_shuffle"
+  null_model = "local_shuffle", # or "band_shuffle", "global_shuffle"
+  tile_size = 150,              # local_shuffle only; several times the radius
+  exclude_types = c("DCIS 1", "DCIS 2", "Invasive_Tumor"),  # or cell_types = c(...)
   nsim = 999
 )
 
-plot_nhood_enrichment_dotplot(ne)                     # significant pairs x bands, one panel
-plot_nhood_enrichment_heatmap(ne, value = "z_score")  # one anchor x neighbor heatmap per band
+plot_nhood_enrichment_dotplot(ne, min_effect = 0.5)   # significant pairs x bands, one panel
+plot_nhood_enrichment_heatmap(ne, value = "log2_enrichment", min_effect = 0.5, limit = 1)
 plot_nhood_enrichment_profile(ne, pairs = "CD8+ T Cells -> Macrophages")
 plot_nhood_enrichment_map(ne, "CD8+ T Cells", "Macrophages")  # where the cells are
 ```
@@ -302,8 +304,21 @@ less often (avoidance).
 - `"band_shuffle"` permutes labels within each band, so each band keeps
   its cell-type mix and two types that are both enriched near the tumor
   are not called neighbors just because of that gradient.
+- `"local_shuffle"` permutes labels only within the same band and the
+  same `tile_size` square. Each local neighborhood keeps its cell-type
+  mix, so tissue compartments (ducts, stroma, immune aggregates) are not
+  reported as enrichment; what remains is contact between A and B beyond
+  what their surroundings predict. Recommended for real tissue.
 - `"global_shuffle"` permutes labels across all outside cells, so
   composition gradients are also flagged.
+
+If almost every pair is significant, the null is too weak for the
+tissue: with `"band_shuffle"` any compartment structure, and with many
+cells any small deviation, is significant. Switch to `"local_shuffle"`,
+remove tumor or epithelial types that fall outside the ROI with
+`exclude_types`, and judge effect sizes with `min_effect` (marks only
+pairs with `p_adj < alpha` and `abs(log2_enrichment) >= min_effect`).
+
 - The smallest possible p-value is `1 / (nsim + 1)`. With many pairs and
   bands, keep `nsim` around 999 or more; permutations are fast because
   the neighbor graph is built once.

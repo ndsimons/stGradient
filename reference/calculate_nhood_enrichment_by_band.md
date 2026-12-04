@@ -21,8 +21,11 @@ calculate_nhood_enrichment_by_band(
   radius = 30,
   k = 10,
   neighbor_scope = c("outside", "band"),
-  null_model = c("band_shuffle", "global_shuffle"),
+  null_model = c("band_shuffle", "local_shuffle", "global_shuffle"),
+  tile_size = 150,
   nsim = 999,
+  cell_types = NULL,
+  exclude_types = NULL,
   min_cells = 10,
   fov_name = "fov",
   include_self_pairs = TRUE,
@@ -81,11 +84,31 @@ calculate_nhood_enrichment_by_band(
 
 - null_model:
 
-  \`"band_shuffle"\` or \`"global_shuffle"\`. See Details.
+  \`"band_shuffle"\`, \`"local_shuffle"\`, or \`"global_shuffle"\`. See
+  Details.
+
+- tile_size:
+
+  Tile side length in coordinate units for \`null_model =
+  "local_shuffle"\`.
 
 - nsim:
 
   Number of label permutations.
+
+- cell_types:
+
+  Optional character vector of cell types to analyze; other types are
+  removed.
+
+- exclude_types:
+
+  Optional character vector of cell types to remove, e.g. tumor or
+  epithelial types found outside the ROI. Removed cells are dropped
+  entirely: they are neither anchors nor neighbors and are not shuffled.
+  With \`neighbor_method = "radius"\` counts among the remaining types
+  are unchanged; with \`"knn"\` neighbors are the k nearest remaining
+  cells.
 
 - min_cells:
 
@@ -142,9 +165,23 @@ permuted: \* \`"band_shuffle"\` (default): labels are permuted among
 cells in the same band (cells beyond the last band form their own
 group). Each band keeps its cell type composition, so two types that are
 both enriched near the tumor are not reported as neighbors just because
-of that shared gradient. \* \`"global_shuffle"\`: labels are permuted
-across all outside cells. Also flags composition gradients with distance
-from the tumor.
+of that shared gradient. \* \`"local_shuffle"\`: labels are permuted
+only among cells in the same band and the same square tile of side
+\`tile_size\`. Each local neighborhood keeps its cell-type mix, so
+tissue compartments (ducts, stroma, immune aggregates) are not reported
+as enrichment. Tests whether A cells touch B cells more than expected
+from the cell mix around them; usually the most informative null for
+real tissue. \`tile_size\` should be clearly larger than \`radius\`
+(e.g. 3-5 times); smaller tiles give a stricter test. \*
+\`"global_shuffle"\`: labels are permuted across all outside cells. Also
+flags composition gradients with distance from the tumor.
+
+With \`"band_shuffle"\` and \`"global_shuffle"\`, large sections often
+show almost every pair as significant: tissue is never randomly mixed
+within a band, and with many cells even small deviations are
+significant. Use \`"local_shuffle"\` and judge effect sizes
+(\`log2_enrichment\`, or \`min_effect\` in the plotting functions)
+rather than p-values alone.
 
 The z-score is \`(observed - null_mean) / null_sd\`. The p-value is a
 two-sided Monte Carlo test, \`(1 + k) / (nsim + 1)\`, where \`k\` is the
@@ -166,10 +203,12 @@ if (FALSE) { # \dontrun{
 set.seed(1)
 ne <- calculate_nhood_enrichment_by_band(
   seurat_obj, auto_polygons, celltype_col = "cellType",
-  band_breaks = c(0, 50, 100, 150, 200), radius = 30, nsim = 999
+  band_breaks = c(0, 50, 100, 150, 200), radius = 30,
+  null_model = "local_shuffle", tile_size = 150,
+  exclude_types = c("DCIS 1", "DCIS 2", "Invasive_Tumor"), nsim = 999
 )
-plot_nhood_enrichment_heatmap(ne)
-plot_nhood_enrichment_dotplot(ne)
+plot_nhood_enrichment_heatmap(ne, value = "log2_enrichment", min_effect = 0.5)
+plot_nhood_enrichment_dotplot(ne, min_effect = 0.5)
 plot_nhood_enrichment_profile(ne, pairs = "CD8+ T Cells -> Macrophages")
 plot_nhood_enrichment_map(ne, "CD8+ T Cells", "Macrophages")
 } # }

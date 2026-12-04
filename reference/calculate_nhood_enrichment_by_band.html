@@ -79,8 +79,11 @@ changes with distance from the tumor.</p>
 <span>  radius <span class="op">=</span> <span class="fl">30</span>,</span>
 <span>  k <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  neighbor_scope <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"outside"</span>, <span class="st">"band"</span><span class="op">)</span>,</span>
-<span>  null_model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"band_shuffle"</span>, <span class="st">"global_shuffle"</span><span class="op">)</span>,</span>
+<span>  null_model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"band_shuffle"</span>, <span class="st">"local_shuffle"</span>, <span class="st">"global_shuffle"</span><span class="op">)</span>,</span>
+<span>  tile_size <span class="op">=</span> <span class="fl">150</span>,</span>
 <span>  nsim <span class="op">=</span> <span class="fl">999</span>,</span>
+<span>  cell_types <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  exclude_types <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  min_cells <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  fov_name <span class="op">=</span> <span class="st">"fov"</span>,</span>
 <span>  include_self_pairs <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -139,11 +142,30 @@ cells (rounded up to a whole band). Ignored when `band_breaks` is supplied.</p><
 
 
 <dt id="arg-null-model">null_model<a class="anchor" aria-label="anchor" href="#arg-null-model"></a></dt>
-<dd><p>`"band_shuffle"` or `"global_shuffle"`. See Details.</p></dd>
+<dd><p>`"band_shuffle"`, `"local_shuffle"`, or `"global_shuffle"`.
+See Details.</p></dd>
+
+
+<dt id="arg-tile-size">tile_size<a class="anchor" aria-label="anchor" href="#arg-tile-size"></a></dt>
+<dd><p>Tile side length in coordinate units for
+`null_model = "local_shuffle"`.</p></dd>
 
 
 <dt id="arg-nsim">nsim<a class="anchor" aria-label="anchor" href="#arg-nsim"></a></dt>
 <dd><p>Number of label permutations.</p></dd>
+
+
+<dt id="arg-cell-types">cell_types<a class="anchor" aria-label="anchor" href="#arg-cell-types"></a></dt>
+<dd><p>Optional character vector of cell types to analyze; other
+types are removed.</p></dd>
+
+
+<dt id="arg-exclude-types">exclude_types<a class="anchor" aria-label="anchor" href="#arg-exclude-types"></a></dt>
+<dd><p>Optional character vector of cell types to remove, e.g.
+tumor or epithelial types found outside the ROI. Removed cells are dropped
+entirely: they are neither anchors nor neighbors and are not shuffled. With
+`neighbor_method = "radius"` counts among the remaining types are
+unchanged; with `"knn"` neighbors are the k nearest remaining cells.</p></dd>
 
 
 <dt id="arg-min-cells">min_cells<a class="anchor" aria-label="anchor" href="#arg-min-cells"></a></dt>
@@ -198,8 +220,20 @@ are fixed; only cell-type labels are permuted:
   (cells beyond the last band form their own group). Each band keeps its cell
   type composition, so two types that are both enriched near the tumor are
   not reported as neighbors just because of that shared gradient.
+* `"local_shuffle"`: labels are permuted only among cells in the same band
+  and the same square tile of side `tile_size`. Each local neighborhood keeps
+  its cell-type mix, so tissue compartments (ducts, stroma, immune
+  aggregates) are not reported as enrichment. Tests whether A cells touch B
+  cells more than expected from the cell mix around them; usually the most
+  informative null for real tissue. `tile_size` should be clearly larger than
+  `radius` (e.g. 3-5 times); smaller tiles give a stricter test.
 * `"global_shuffle"`: labels are permuted across all outside cells. Also flags
   composition gradients with distance from the tumor.</p>
+<p>With `"band_shuffle"` and `"global_shuffle"`, large sections often show almost
+every pair as significant: tissue is never randomly mixed within a band, and
+with many cells even small deviations are significant. Use `"local_shuffle"`
+and judge effect sizes (`log2_enrichment`, or `min_effect` in the plotting
+functions) rather than p-values alone.</p>
 <p>The z-score is `(observed - null_mean) / null_sd`. The p-value is a two-sided
 Monte Carlo test, `(1 + k) / (nsim + 1)`, where `k` is the number of
 simulations with `abs(sim - null_mean) &gt;= abs(observed - null_mean)`. `p_adj`
@@ -218,10 +252,12 @@ samples.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">ne</span> <span class="op">&lt;-</span> <span class="fu">calculate_nhood_enrichment_by_band</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="va">seurat_obj</span>, <span class="va">auto_polygons</span>, celltype_col <span class="op">=</span> <span class="st">"cellType"</span>,</span></span>
-<span class="r-in"><span>  band_breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">50</span>, <span class="fl">100</span>, <span class="fl">150</span>, <span class="fl">200</span><span class="op">)</span>, radius <span class="op">=</span> <span class="fl">30</span>, nsim <span class="op">=</span> <span class="fl">999</span></span></span>
+<span class="r-in"><span>  band_breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">50</span>, <span class="fl">100</span>, <span class="fl">150</span>, <span class="fl">200</span><span class="op">)</span>, radius <span class="op">=</span> <span class="fl">30</span>,</span></span>
+<span class="r-in"><span>  null_model <span class="op">=</span> <span class="st">"local_shuffle"</span>, tile_size <span class="op">=</span> <span class="fl">150</span>,</span></span>
+<span class="r-in"><span>  exclude_types <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"DCIS 1"</span>, <span class="st">"DCIS 2"</span>, <span class="st">"Invasive_Tumor"</span><span class="op">)</span>, nsim <span class="op">=</span> <span class="fl">999</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="plot_nhood_enrichment_heatmap.html">plot_nhood_enrichment_heatmap</a></span><span class="op">(</span><span class="va">ne</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="plot_nhood_enrichment_dotplot.html">plot_nhood_enrichment_dotplot</a></span><span class="op">(</span><span class="va">ne</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="plot_nhood_enrichment_heatmap.html">plot_nhood_enrichment_heatmap</a></span><span class="op">(</span><span class="va">ne</span>, value <span class="op">=</span> <span class="st">"log2_enrichment"</span>, min_effect <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="plot_nhood_enrichment_dotplot.html">plot_nhood_enrichment_dotplot</a></span><span class="op">(</span><span class="va">ne</span>, min_effect <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="plot_nhood_enrichment_profile.html">plot_nhood_enrichment_profile</a></span><span class="op">(</span><span class="va">ne</span>, pairs <span class="op">=</span> <span class="st">"CD8+ T Cells -&gt; Macrophages"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="plot_nhood_enrichment_map.html">plot_nhood_enrichment_map</a></span><span class="op">(</span><span class="va">ne</span>, <span class="st">"CD8+ T Cells"</span>, <span class="st">"Macrophages"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>

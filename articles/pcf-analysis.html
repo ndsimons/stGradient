@@ -389,12 +389,14 @@ neighborhood.</p>
 <span>  neighbor_method <span class="op">=</span> <span class="st">"radius"</span>,   <span class="co"># or "knn" with k = 10</span></span>
 <span>  radius <span class="op">=</span> <span class="fl">30</span>,</span>
 <span>  neighbor_scope <span class="op">=</span> <span class="st">"outside"</span>,   <span class="co"># or "band": count only neighbors in the anchor's band</span></span>
-<span>  null_model <span class="op">=</span> <span class="st">"band_shuffle"</span>,  <span class="co"># or "global_shuffle"</span></span>
+<span>  null_model <span class="op">=</span> <span class="st">"local_shuffle"</span>, <span class="co"># or "band_shuffle", "global_shuffle"</span></span>
+<span>  tile_size <span class="op">=</span> <span class="fl">150</span>,              <span class="co"># local_shuffle only; several times the radius</span></span>
+<span>  exclude_types <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"DCIS 1"</span>, <span class="st">"DCIS 2"</span>, <span class="st">"Invasive_Tumor"</span><span class="op">)</span>,  <span class="co"># or cell_types = c(...)</span></span>
 <span>  nsim <span class="op">=</span> <span class="fl">999</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/plot_nhood_enrichment_dotplot.html">plot_nhood_enrichment_dotplot</a></span><span class="op">(</span><span class="va">ne</span><span class="op">)</span>                     <span class="co"># significant pairs x bands, one panel</span></span>
-<span><span class="fu"><a href="../reference/plot_nhood_enrichment_heatmap.html">plot_nhood_enrichment_heatmap</a></span><span class="op">(</span><span class="va">ne</span>, value <span class="op">=</span> <span class="st">"z_score"</span><span class="op">)</span>  <span class="co"># one anchor x neighbor heatmap per band</span></span>
+<span><span class="fu"><a href="../reference/plot_nhood_enrichment_dotplot.html">plot_nhood_enrichment_dotplot</a></span><span class="op">(</span><span class="va">ne</span>, min_effect <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>   <span class="co"># significant pairs x bands, one panel</span></span>
+<span><span class="fu"><a href="../reference/plot_nhood_enrichment_heatmap.html">plot_nhood_enrichment_heatmap</a></span><span class="op">(</span><span class="va">ne</span>, value <span class="op">=</span> <span class="st">"log2_enrichment"</span>, min_effect <span class="op">=</span> <span class="fl">0.5</span>, limit <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/plot_nhood_enrichment_profile.html">plot_nhood_enrichment_profile</a></span><span class="op">(</span><span class="va">ne</span>, pairs <span class="op">=</span> <span class="st">"CD8+ T Cells -&gt; Macrophages"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/plot_nhood_enrichment_map.html">plot_nhood_enrichment_map</a></span><span class="op">(</span><span class="va">ne</span>, <span class="st">"CD8+ T Cells"</span>, <span class="st">"Macrophages"</span><span class="op">)</span>  <span class="co"># where the cells are</span></span></code></pre></div>
 <p>Each row of <code>ne</code> has the observed A-&gt;B link count, the
@@ -413,8 +415,25 @@ each band keeps its cell-type mix and two types that are both enriched
 near the tumor are not called neighbors just because of that
 gradient.</li>
 <li>
+<code>"local_shuffle"</code> permutes labels only within the same
+band and the same <code>tile_size</code> square. Each local neighborhood
+keeps its cell-type mix, so tissue compartments (ducts, stroma, immune
+aggregates) are not reported as enrichment; what remains is contact
+between A and B beyond what their surroundings predict. Recommended for
+real tissue.</li>
+<li>
 <code>"global_shuffle"</code> permutes labels across all outside
 cells, so composition gradients are also flagged.</li>
+</ul>
+<p>If almost every pair is significant, the null is too weak for the
+tissue: with <code>"band_shuffle"</code> any compartment structure, and
+with many cells any small deviation, is significant. Switch to
+<code>"local_shuffle"</code>, remove tumor or epithelial types that fall
+outside the ROI with <code>exclude_types</code>, and judge effect sizes
+with <code>min_effect</code> (marks only pairs with
+<code>p_adj &lt; alpha</code> and
+<code>abs(log2_enrichment) &gt;= min_effect</code>).</p>
+<ul>
 <li>The smallest possible p-value is <code>1 / (nsim + 1)</code>. With
 many pairs and bands, keep <code>nsim</code> around 999 or more;
 permutations are fast because the neighbor graph is built once.</li>
