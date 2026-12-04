@@ -15,6 +15,7 @@ plot_nhood_enrichment_map(
   type2,
   point_size = 0.4,
   hatch_spacing = NULL,
+  hatch_color = "grey60",
   band_edge_dash = c(4, 4)
 )
 ```
@@ -42,6 +43,12 @@ plot_nhood_enrichment_map(
   Distance between hatch lines in the tumor ROI, in coordinate units
   (microns). Smaller values give denser hatching. \`NULL\` uses 1/50 of
   the larger side of the cell extent.
+
+- hatch_color:
+
+  Color of the hatch lines in the tumor ROI (any R color, e.g.
+  \`"grey60"\`, \`"black"\`, \`"#1f77b4"\`). Also used in the legend
+  key.
 
 - band_edge_dash:
 

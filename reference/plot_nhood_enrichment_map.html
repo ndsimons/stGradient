@@ -71,6 +71,7 @@ comes from.</p>
 <span>  <span class="va">type2</span>,</span>
 <span>  point_size <span class="op">=</span> <span class="fl">0.4</span>,</span>
 <span>  hatch_spacing <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  hatch_color <span class="op">=</span> <span class="st">"grey60"</span>,</span>
 <span>  band_edge_dash <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -99,6 +100,11 @@ comes from.</p>
 <dd><p>Distance between hatch lines in the tumor ROI, in
 coordinate units (microns). Smaller values give denser hatching. `NULL`
 uses 1/50 of the larger side of the cell extent.</p></dd>
+
+
+<dt id="arg-hatch-color">hatch_color<a class="anchor" aria-label="anchor" href="#arg-hatch-color"></a></dt>
+<dd><p>Color of the hatch lines in the tumor ROI (any R color,
+e.g. `"grey60"`, `"black"`, `"#1f77b4"`). Also used in the legend key.</p></dd>
 
 
 <dt id="arg-band-edge-dash">band_edge_dash<a class="anchor" aria-label="anchor" href="#arg-band-edge-dash"></a></dt>
