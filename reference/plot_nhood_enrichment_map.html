@@ -65,7 +65,14 @@ comes from.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">plot_nhood_enrichment_map</span><span class="op">(</span><span class="va">ne</span>, <span class="va">type1</span>, <span class="va">type2</span>, point_size <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">plot_nhood_enrichment_map</span><span class="op">(</span></span>
+<span>  <span class="va">ne</span>,</span>
+<span>  <span class="va">type1</span>,</span>
+<span>  <span class="va">type2</span>,</span>
+<span>  point_size <span class="op">=</span> <span class="fl">0.4</span>,</span>
+<span>  hatch_spacing <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  band_edge_dash <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -86,6 +93,19 @@ comes from.</p>
 
 <dt id="arg-point-size">point_size<a class="anchor" aria-label="anchor" href="#arg-point-size"></a></dt>
 <dd><p>Point size.</p></dd>
+
+
+<dt id="arg-hatch-spacing">hatch_spacing<a class="anchor" aria-label="anchor" href="#arg-hatch-spacing"></a></dt>
+<dd><p>Distance between hatch lines in the tumor ROI, in
+coordinate units (microns). Smaller values give denser hatching. `NULL`
+uses 1/50 of the larger side of the cell extent.</p></dd>
+
+
+<dt id="arg-band-edge-dash">band_edge_dash<a class="anchor" aria-label="anchor" href="#arg-band-edge-dash"></a></dt>
+<dd><p>Two whole numbers from 1 to 15: dash length and gap
+length of the band-edge lines, in multiples of the line width. Smaller
+values give tighter dashes, e.g. `c(2, 2)`; the default `c(4, 4)` is
+ggplot2's `"dashed"`.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -9,7 +9,14 @@ enrichment comes from.
 ## Usage
 
 ``` r
-plot_nhood_enrichment_map(ne, type1, type2, point_size = 0.4)
+plot_nhood_enrichment_map(
+  ne,
+  type1,
+  type2,
+  point_size = 0.4,
+  hatch_spacing = NULL,
+  band_edge_dash = c(4, 4)
+)
 ```
 
 ## Arguments
@@ -29,6 +36,19 @@ plot_nhood_enrichment_map(ne, type1, type2, point_size = 0.4)
 - point_size:
 
   Point size.
+
+- hatch_spacing:
+
+  Distance between hatch lines in the tumor ROI, in coordinate units
+  (microns). Smaller values give denser hatching. \`NULL\` uses 1/50 of
+  the larger side of the cell extent.
+
+- band_edge_dash:
+
+  Two whole numbers from 1 to 15: dash length and gap length of the
+  band-edge lines, in multiples of the line width. Smaller values give
+  tighter dashes, e.g. \`c(2, 2)\`; the default \`c(4, 4)\` is ggplot2's
+  \`"dashed"\`.
 
 ## Value
 
