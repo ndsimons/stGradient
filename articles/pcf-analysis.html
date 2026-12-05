@@ -425,6 +425,63 @@ real tissue.</li>
 <code>"global_shuffle"</code> permutes labels across all outside
 cells, so composition gradients are also flagged.</li>
 </ul>
+<p>The three null models answer different questions. The observed link
+counts are the same under all of them; only the expected count
+(<code>null_mean</code>), and therefore <code>log2_enrichment</code>,
+<code>z_score</code> and <code>p_value</code>, changes. Running more
+than one null shows the spatial scale at which two cell types are
+associated.</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Question</th>
+<th>Null model</th>
+<th>Labels shuffled among</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Do A and B co-occur more than chance anywhere outside the tumor,
+including both being concentrated at the same distance from it?</td>
+<td><code>"global_shuffle"</code></td>
+<td>all outside-tumor cells</td>
+</tr>
+<tr class="even">
+<td>Do A and B occupy the same regions at this distance from the
+tumor?</td>
+<td><code>"band_shuffle"</code></td>
+<td>cells in the same band</td>
+</tr>
+<tr class="odd">
+<td>Within shared regions, do A and B touch more than chance?</td>
+<td><code>"local_shuffle"</code></td>
+<td>cells in the same band and the same <code>tile_size</code>
+square</td>
+</tr>
+</tbody>
+</table>
+<p>Enrichment usually shrinks from top to bottom as the null keeps more
+of the tissue’s structure. For example, if A-&gt;B is strongly enriched
+under <code>"band_shuffle"</code> but close to zero under
+<code>"local_shuffle"</code>, A and B share the same regions but are not
+in closer contact than their surroundings predict. Note that
+<code>"local_shuffle"</code> is conservative: if A cells cluster tightly
+around B cells, those clusters also raise B’s share of the tile.
+Repeating it with several <code>tile_size</code> values shows the scale
+at which the association appears:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">for</span> <span class="op">(</span><span class="va">ts</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">150</span>, <span class="fl">300</span>, <span class="fl">600</span>, <span class="fl">1200</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calculate_nhood_enrichment_by_band.html">calculate_nhood_enrichment_by_band</a></span><span class="op">(</span></span>
+<span>    <span class="va">seurat_obj</span>, <span class="va">auto_polygons</span>, celltype_col <span class="op">=</span> <span class="st">"cellType"</span>,</span>
+<span>    band_breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">50</span>, <span class="fl">100</span>, <span class="fl">150</span>, <span class="fl">200</span><span class="op">)</span>, radius <span class="op">=</span> <span class="fl">30</span>,</span>
+<span>    null_model <span class="op">=</span> <span class="st">"local_shuffle"</span>, tile_size <span class="op">=</span> <span class="va">ts</span>, nsim <span class="op">=</span> <span class="fl">999</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>tile <span class="op">=</span> <span class="va">ts</span>, <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">r</span>, <span class="va">type1</span> <span class="op">==</span> <span class="st">"CD8+ T Cells"</span> <span class="op">&amp;</span> <span class="va">type2</span> <span class="op">==</span> <span class="st">"Macrophages"</span>,</span>
+<span>                                <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">band_label</span>, <span class="va">log2_enrichment</span>, <span class="va">p_adj</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
 <p>If almost every pair is significant, the null is too weak for the
 tissue: with <code>"band_shuffle"</code> any compartment structure, and
 with many cells any small deviation, is significant. Switch to

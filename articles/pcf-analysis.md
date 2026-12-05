@@ -312,6 +312,40 @@ less often (avoidance).
 - `"global_shuffle"` permutes labels across all outside cells, so
   composition gradients are also flagged.
 
+The three null models answer different questions. The observed link
+counts are the same under all of them; only the expected count
+(`null_mean`), and therefore `log2_enrichment`, `z_score` and `p_value`,
+changes. Running more than one null shows the spatial scale at which two
+cell types are associated.
+
+| Question | Null model | Labels shuffled among |
+|----|----|----|
+| Do A and B co-occur more than chance anywhere outside the tumor, including both being concentrated at the same distance from it? | `"global_shuffle"` | all outside-tumor cells |
+| Do A and B occupy the same regions at this distance from the tumor? | `"band_shuffle"` | cells in the same band |
+| Within shared regions, do A and B touch more than chance? | `"local_shuffle"` | cells in the same band and the same `tile_size` square |
+
+Enrichment usually shrinks from top to bottom as the null keeps more of
+the tissue’s structure. For example, if A-\>B is strongly enriched under
+`"band_shuffle"` but close to zero under `"local_shuffle"`, A and B
+share the same regions but are not in closer contact than their
+surroundings predict. Note that `"local_shuffle"` is conservative: if A
+cells cluster tightly around B cells, those clusters also raise B’s
+share of the tile. Repeating it with several `tile_size` values shows
+the scale at which the association appears:
+
+``` r
+
+for (ts in c(100, 150, 300, 600, 1200)) {
+  r <- calculate_nhood_enrichment_by_band(
+    seurat_obj, auto_polygons, celltype_col = "cellType",
+    band_breaks = c(0, 50, 100, 150, 200), radius = 30,
+    null_model = "local_shuffle", tile_size = ts, nsim = 999
+  )
+  print(cbind(tile = ts, subset(r, type1 == "CD8+ T Cells" & type2 == "Macrophages",
+                                c(band_label, log2_enrichment, p_adj))))
+}
+```
+
 If almost every pair is significant, the null is too weak for the
 tissue: with `"band_shuffle"` any compartment structure, and with many
 cells any small deviation, is significant. Switch to `"local_shuffle"`,
